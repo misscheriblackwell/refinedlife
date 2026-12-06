@@ -1795,7 +1795,13 @@ async function startCheckout(btn){
 })();
 
 if(SANDBOX){document.body.insertAdjacentHTML('afterbegin','<div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#a3643a;color:#fff;font:600 13px/1.4 sans-serif;text-align:center;padding:6px">Sandbox mode: checkout uses Stripe test cards only. <a href="?sandbox=0" style="color:#fff">Exit</a></div>')}
+/* Facebook/Instagram Shop checkout: ?products=ID:QTY,ID:QTY opens checkout with those items */
+const META_CART=(()=>{try{const raw=new URLSearchParams(location.search).get('products');if(!raw)return null;
+  const items=raw.split(',').map(x=>{const [id,q]=decodeURIComponent(x).split(':');return {id:id.trim(),q:Math.max(1,parseInt(q,10)||1)}}).filter(l=>l.id&&itemInfo(l.id));
+  const q=new URLSearchParams(location.search);q.delete('products');q.delete('coupon');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+  if(!items.length)return null;cart=items;save();return items}catch(e){return null}})();
 renderCart(); route();
+if(META_CART){openCart(true);const b=$('#checkoutBtn');if(b)setTimeout(()=>startCheckout(b),400)}
 </script>
 
 <!-- Metricool tracking -->
