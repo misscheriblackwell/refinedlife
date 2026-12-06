@@ -1580,6 +1580,7 @@ function route(){
   $$('#navLinks a').forEach(a=>{if(a.dataset.go===navKey)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='shop'){ $('#sortSel').value=shopState.sort; $('#app').dataset.coll=arg||''; renderShopGrid(arg||null); }
   if(v==='home'){ startHeroFilm('goals'); setupChapters(); renderGoal(); }
+  if(v==='product'){ const p=BY[arg]; px('ViewContent',{content_ids:[arg],content_type:'product',content_name:p.t,value:p.min,currency:'USD'}); }
   if(v==='spiritual'){ startHeroFilm('spirit'); }
   setupPhone(); drawAllMoons(); onScroll(); bindRail();
 }
@@ -1685,7 +1686,8 @@ function itemInfo(id){
   const p=BY[id]; if(!p)return null; return {h:p.h,t:p.t,price:p.min,g:p.g,col:p.col,sub:p.max>p.min?'Smallest option':COLLS[p.coll].name,digital:p.coll==='design'};
 }
 cart=cart.filter(l=>itemInfo(l.id));
-function addToCart(id,q=1){const l=cart.find(l=>l.id===id);if(l)l.q+=q;else cart.push({id,q});save();renderCart();toast(`Added ${itemInfo(id).t}`);bump()}
+function px(ev,data){try{if(typeof fbq==='function')fbq('track',ev,data)}catch(e){}}
+function addToCart(id,q=1){const l=cart.find(l=>l.id===id);if(l)l.q+=q;else cart.push({id,q});{const i=itemInfo(id);if(i)px('AddToCart',{content_ids:[id],content_type:'product',value:+(i.price*q).toFixed(2),currency:'USD'})}save();renderCart();toast(`Added ${itemInfo(id).t}`);bump()}
 function bump(){const b=$('#cartBtn');b.animate?.([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:400,easing:'ease-out'})}
 function renderCart(){
   const n=cart.reduce((s,l)=>s+l.q,0), sub=cart.reduce((s,l)=>s+l.q*itemInfo(l.id).price,0);
@@ -1775,6 +1777,7 @@ const CHECKOUT_API='https://refinedlife.riidevelopher.workers.dev/api/checkout';
 const SANDBOX=(()=>{try{const v=new URLSearchParams(location.search).get('sandbox');if(v==='1')sessionStorage.setItem('rlc-sandbox','1');if(v==='0')sessionStorage.removeItem('rlc-sandbox');return sessionStorage.getItem('rlc-sandbox')==='1'}catch(e){return false}})();
 async function startCheckout(btn){
   if(!cart.length)return;
+  px('InitiateCheckout',{content_ids:cart.map(l=>l.id),content_type:'product',num_items:cart.reduce((a,l)=>a+l.q,0),currency:'USD',value:+cart.reduce((a,l)=>a+(itemInfo(l.id)?.price||0)*l.q,0).toFixed(2)});
   const label=btn.innerHTML; btn.disabled=true; btn.textContent='Opening secure checkout…';
   try{
     const r=await fetch(CHECKOUT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart.map(l=>({id:l.id,q:l.q})),test:SANDBOX})});
