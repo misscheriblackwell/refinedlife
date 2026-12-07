@@ -1804,6 +1804,63 @@ renderCart(); route();
 if(META_CART){openCart(true);const b=$('#checkoutBtn');if(b)setTimeout(()=>startCheckout(b),400)}
 </script>
 
+<!-- Sign-up popup (Moon Letter, Refined Kit form "nl") -->
+<style>
+#rlcPop{border:0;padding:0;background:transparent;max-width:min(440px,calc(100vw - 32px));width:100%}
+#rlcPop::backdrop{background:rgba(23,28,19,.55);backdrop-filter:blur(2px)}
+#rlcPop .pop{position:relative;background:var(--card,#fbf8f2);color:var(--ink,#2a251f);border-radius:18px;padding:40px 32px 26px;text-align:center;box-shadow:var(--shadow);border:1px solid var(--line,#ddd3c1)}
+#rlcPop .moon{width:46px;height:46px;border-radius:50%;margin:0 auto 14px;background:radial-gradient(circle at 35% 35%,#fff8e6,var(--amber-soft,#e3c98f) 60%,var(--amber,#c79f57));box-shadow:0 0 28px rgba(199,159,87,.45)}
+#rlcPop .eyebrow{display:block;font:500 11px/1 var(--f-body);letter-spacing:.18em;text-transform:uppercase;color:var(--clay,#a3643a);margin-bottom:10px}
+#rlcPop h2{font:400 30px/1.15 var(--f-display);margin:0 0 10px}
+#rlcPop h2 em{font-family:var(--f-script);font-style:normal;color:var(--clay,#a3643a)}
+#rlcPop p{font:15px/1.55 var(--f-body);color:var(--ink-soft,#615749);margin:0 0 18px}
+#rlcPop form{display:flex;flex-direction:column;gap:10px}
+#rlcPop input{font:15px var(--f-body);padding:13px 14px;border:1px solid var(--line,#ddd3c1);border-radius:10px;background:var(--bg,#f3eee4);color:inherit}
+#rlcPop button[type=submit]{width:100%}
+#rlcPop .x{position:absolute;top:14px;right:16px;border:0;background:none;font-size:24px;line-height:1;color:var(--ink-faint,#8a7f6f);cursor:pointer;padding:6px}
+#rlcPop .fine{font-size:12px;margin:12px 0 0;color:var(--ink-faint,#8a7f6f)}
+#rlcPop .no{border:0;background:none;font:13px var(--f-body);color:var(--ink-faint,#8a7f6f);text-decoration:underline;cursor:pointer;margin-top:6px}
+@media (prefers-reduced-motion:no-preference){#rlcPop[open] .pop{animation:rlcIn .5s var(--ease-out,ease) both}@keyframes rlcIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}}
+</style>
+<dialog id="rlcPop" aria-labelledby="rlcPopH">
+  <div class="pop">
+    <button class="x" type="button" aria-label="Close" data-pop-close>&times;</button>
+    <div class="moon" aria-hidden="true"></div>
+    <span class="eyebrow">The Moon Letter</span>
+    <h2 id="rlcPopH">Take <em>10% off</em> your first order</h2>
+    <p>One short letter each full moon: a simple ritual, a life prompt, a featured stone, and first look at new kits and gatherings.</p>
+    <form id="rlcPopForm" novalidate>
+      <label for="rlcPopEmail" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Email address</label>
+      <input id="rlcPopEmail" autofocus type="email" placeholder="you@example.com" autocomplete="email" required>
+      <button class="btn amber" type="submit">Get my 10% code</button>
+    </form>
+    <p class="fine" id="rlcPopMsg">One email per moon cycle. Unsubscribe anytime.</p>
+    <button class="no" type="button" data-pop-close>No thanks</button>
+  </div>
+</dialog>
+<script>
+(function(){
+  const d=document.getElementById('rlcPop'); if(!d||typeof d.showModal!=='function')return;
+  const K='rlcPopSeen', DAYS=14;
+  const get=()=>{try{return localStorage.getItem(K)}catch(e){return null}};
+  const set=v=>{try{localStorage.setItem(K,v)}catch(e){}};
+  const seen=get(); if(seen==='joined'||(seen&&Date.now()-(+seen)<DAYS*864e5))return;
+  let shown=false;
+  const show=()=>{if(shown||document.querySelector('dialog[open]')||/checkout/.test(location.pathname))return;shown=true;set(String(Date.now()));d.showModal();removeEventListener('scroll',onScroll)};
+  const onScroll=()=>{const h=document.documentElement;if(h.scrollTop/(h.scrollHeight-h.clientHeight||1)>.45)show()};
+  setTimeout(show,15000); addEventListener('scroll',onScroll,{passive:true});
+  document.addEventListener('mouseout',e=>{if(!e.relatedTarget&&e.clientY<=0)show()});
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-pop-close]'))d.close()});
+  document.getElementById('rlcPopForm').addEventListener('submit',async e=>{
+    e.preventDefault(); const inp=document.getElementById('rlcPopEmail'), msg=document.getElementById('rlcPopMsg'), btn=e.target.querySelector('button');
+    if(!/^\S+@\S+\.\S+$/.test(inp.value.trim())){msg.textContent='Enter a full email address, like you@example.com.';return}
+    btn.disabled=true; const ok=await kitSubscribe('nl',inp.value); btn.disabled=false;
+    if(ok){set('joined');e.target.hidden=true;d.querySelector('.no').textContent='Close';msg.style.fontSize='15px';msg.style.color='var(--ink,#2a251f)';msg.innerHTML='You are on the list. Your 10% code is <strong>WELCOME10</strong>.';try{fbq&&fbq('track','Lead')}catch(_){}}
+    else msg.textContent=FAIL;
+  });
+})();
+</script>
+
 <!-- Metricool tracking -->
 <script>function loadScript(a){var b=document.getElementsByTagName("head")[0],c=document.createElement("script");c.type="text/javascript",c.src="https://tracker.metricool.com/resources/be.js",c.onreadystatechange=a,c.onload=a,b.appendChild(c)}loadScript(function(){beTracker.t({hash:"f70670cee8d3ba888ce3905e8c6e26e0"})});</script>
 </body></html>
